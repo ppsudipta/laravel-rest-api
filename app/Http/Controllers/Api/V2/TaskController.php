@@ -38,6 +38,7 @@ class TaskController extends Controller
      */
     public function show(Task $task)
     {
+        $this->assertOwner($task);
         // return new TaskResource($task);
         // return TaskResource::make($task);
         return $task->toResource();
@@ -48,6 +49,7 @@ class TaskController extends Controller
      */
     public function update(UpdateTaskRequest $request, Task $task)
     {
+        $this->assertOwner($task);
         $task->update($request->validated());
 
         return $task->toResource();
@@ -58,8 +60,13 @@ class TaskController extends Controller
      */
     public function destroy(Task $task)
     {
+        $this->assertOwner($task);
         $task->delete();
 
         return response()->noContent();
+    }
+    private function assertOwner(Task $task): void
+    {
+        abort_unless((int) $task->user_id === (int) request()->user()->id, 404);
     }
 }
