@@ -12,11 +12,11 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::prefix('v1')->group(base_path('routes/api/v1.php'));
+Route::prefix('v1')->middleware('auth:sanctum')->group(base_path('routes/api/v1.php'));
 Route::prefix('v2')->middleware('auth:sanctum')->group(base_path('routes/api/v2.php'));
 
 Route::prefix('auth')->group(function () {
-    Route::post('/login', LoginController::class);
-    Route::post('/register', RegisterController::class);
+    Route::post('/login', LoginController::class)->middleware('throttle:10,1');
+    Route::post('/register', RegisterController::class)->middleware('throttle:5,1');
     Route::post('/logout', LogoutController::class)->middleware('auth:sanctum');
 });

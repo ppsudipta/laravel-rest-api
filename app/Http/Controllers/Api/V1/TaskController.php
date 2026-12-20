@@ -16,7 +16,10 @@ class TaskController extends Controller
     public function index()
     {
         // return TaskResource::collection(Task::all());
-        return Task::all()->toResourceCollection();
+        return request()->user()
+            ->tasks()
+            ->get()
+            ->toResourceCollection();
     }
 
     /**
@@ -24,7 +27,8 @@ class TaskController extends Controller
      */
     public function store(StoreTaskRequest $request)
     {
-        $task = Task::create($request->validated());
+        // $task = Task::create($request->validated() + ['user_id' => $request->user()->id]);
+        $task = $request->user()->tasks()->create($request->validated());
 
         return $task->toResource();
     }
@@ -34,6 +38,7 @@ class TaskController extends Controller
      */
     public function show(Task $task)
     {
+        $this->assertOwner($task);
         // return new TaskResource($task);
         // return TaskResource::make($task);
         return $task->toResource();
@@ -44,6 +49,7 @@ class TaskController extends Controller
      */
     public function update(UpdateTaskRequest $request, Task $task)
     {
+        $this->assertOwner($task);
         $task->update($request->validated());
 
         return $task->toResource();
@@ -54,8 +60,13 @@ class TaskController extends Controller
      */
     public function destroy(Task $task)
     {
+        $this->assertOwner($task);
         $task->delete();
 
         return response()->noContent();
+    }
+    private function assertOwner(Task $task): void
+    {
+        abort_unless((int) $task->user_id === (int) request()->user()->id, 404);
     }
 }

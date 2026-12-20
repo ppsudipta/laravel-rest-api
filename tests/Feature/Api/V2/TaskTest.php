@@ -167,4 +167,21 @@ class TaskTest extends TestCase
             'id' => $task->id,
         ]);
     }
+
+    public function test_cross_account_access_is_denied(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $task = Task::factory()->create(['user_id' => User::factory()->create()->id]);
+        $url = '/api/v2/tasks/' . $task->id;
+        $this->getJson($url)->assertNotFound();
+        $this->putJson($url, ['name' => 'forbidden'])->assertNotFound();
+        $this->patchJson($url . '/complete', ['is_completed' => true])->assertNotFound();
+        $this->deleteJson($url)->assertNotFound();
+        $this->assertDatabaseHas('tasks', ['id' => $task->id]);
+    }
+
+    public function test_guest_is_denied(): void
+    {
+        $this->getJson('/api/v2/tasks')->assertUnauthorized();
+    }
 }

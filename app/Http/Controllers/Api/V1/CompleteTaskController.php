@@ -14,6 +14,7 @@ class CompleteTaskController extends Controller
      */
     public function __invoke(CompleteTaskRequest $request, Task $task)
     {
+        abort_unless((int) $task->user_id === (int) $request->user()->id, 404);
         $task->is_completed = $request->is_completed;
         $task->save();
 
