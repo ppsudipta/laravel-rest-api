@@ -1,0 +1,32 @@
+name: Resolve secure Composer lock
+on:
+  push:
+    branches: ['repair/composer-security-dec20']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          extensions: mbstring, dom, curl, sqlite3, pdo_sqlite, mysql, pdo_mysql, zip, xml
+          coverage: none
+      - name: Resolve patched dependencies without running package scripts
+        run: |
+          composer update --no-install --no-scripts --no-plugins --no-interaction --prefer-dist
+          composer validate --no-check-publish
+          composer audit --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: secure-composer-lock
+          path: |
+            composer.json
+            composer.lock
+          retention-days: 1
